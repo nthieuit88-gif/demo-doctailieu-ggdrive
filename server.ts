@@ -34,21 +34,21 @@ const getDriveService = () => {
 };
 
 async function startServer() {
-  const app = express();
-  const PORT = 3000;
-
-  // Configure multer for memory storage
-  const upload = multer({ storage: multer.memoryStorage() });
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
 
   // API Route for file upload - Đặt trước Vite middleware
   app.post("/api/upload", upload.single("file"), async (req, res) => {
+    console.log("Received upload request");
     try {
       if (!req.file) {
+        console.log("No file in request");
         return res.status(400).json({ error: "Không có file nào được tải lên." });
       }
 
       const folderId = req.body.folderId || process.env.GOOGLE_DRIVE_FOLDER_ID;
       if (!folderId) {
+        console.log("No folder ID");
         return res.status(400).json({ error: "Không tìm thấy ID thư mục Google Drive." });
       }
 
@@ -69,6 +69,7 @@ async function startServer() {
         fields: "id, name, webViewLink",
       });
 
+      console.log("Upload successful");
       res.json({ success: true, file: response.data });
     } catch (error: any) {
       console.error("Lỗi tải lên Drive:", error);
