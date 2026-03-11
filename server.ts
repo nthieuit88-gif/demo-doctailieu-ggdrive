@@ -33,43 +33,49 @@ const getDriveService = () => {
   return google.drive({ version: "v3", auth });
 };
 
-// API Route for file upload
-app.post("/api/upload", upload.single("file"), async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ error: "Không có file nào được tải lên." });
-    }
-
-    const folderId = req.body.folderId || process.env.GOOGLE_DRIVE_FOLDER_ID;
-    if (!folderId) {
-      return res.status(400).json({ error: "Không tìm thấy ID thư mục Google Drive." });
-    }
-
-    const drive = getDriveService();
-    const bufferStream = new stream.PassThrough();
-    bufferStream.end(req.file.buffer);
-
-    // Upload to Google Drive
-    const response = await drive.files.create({
-      requestBody: {
-        name: req.file.originalname,
-        parents: [folderId],
-      },
-      media: {
-        mimeType: req.file.mimetype,
-        body: bufferStream,
-      },
-      fields: "id, name, webViewLink",
-    });
-
-    res.json({ success: true, file: response.data });
-  } catch (error: any) {
-    console.error("Lỗi tải lên Drive:", error);
-    res.status(500).json({ error: error.message || "Lỗi không xác định khi tải lên Google Drive." });
-  }
-});
-
 async function startServer() {
+  const app = express();
+  const PORT = 3000;
+
+  // Configure multer for memory storage
+  const upload = multer({ storage: multer.memoryStorage() });
+
+  // API Route for file upload - Đặt trước Vite middleware
+  app.post("/api/upload", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "Không có file nào được tải lên." });
+      }
+
+      const folderId = req.body.folderId || process.env.GOOGLE_DRIVE_FOLDER_ID;
+      if (!folderId) {
+        return res.status(400).json({ error: "Không tìm thấy ID thư mục Google Drive." });
+      }
+
+      const drive = getDriveService();
+      const bufferStream = new stream.PassThrough();
+      bufferStream.end(req.file.buffer);
+
+      // Upload to Google Drive
+      const response = await drive.files.create({
+        requestBody: {
+          name: req.file.originalname,
+          parents: [folderId],
+        },
+        media: {
+          mimeType: req.file.mimetype,
+          body: bufferStream,
+        },
+        fields: "id, name, webViewLink",
+      });
+
+      res.json({ success: true, file: response.data });
+    } catch (error: any) {
+      console.error("Lỗi tải lên Drive:", error);
+      res.status(500).json({ error: error.message || "Lỗi không xác định khi tải lên Google Drive." });
+    }
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
